@@ -351,7 +351,7 @@ You need a **temporary email API** that:
 - Returns `{"address": "user@yourdomain.com", "jwt": "..."}`
 
 Options:
-- [**Self-hosted temp mail**](https://github.com/nickspaargaren/no-google) — Self-hosted disposable mail server (recommended)
+- [**Self-hosted temp mail**](https://github.com/afarisulhaq/mail-temp) — Self-hosted disposable mail server (recommended)
 - [**Mailinator API**](https://www.mailinator.com/) — Commercial, limited free tier
 - **Any disposable mail server** — As long as it matches the API format
 

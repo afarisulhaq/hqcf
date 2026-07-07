@@ -1,36 +1,57 @@
 #!/bin/bash
 # VPS Setup Script for Cloudflare Auto Signup
-# Run as root on Ubuntu 22.04+
+# Run as root on Ubuntu 22.04+ or Fedora
 
 set -e
+
+if command -v apt &> /dev/null; then
+    PKG_UPDATE="apt update -y"
+    PKG_INSTALL="apt install -y"
+    CHROME_PKG="google-chrome-stable"
+elif command -v dnf &> /dev/null; then
+    PKG_UPDATE="dnf check-update || true"
+    PKG_INSTALL="dnf install -y"
+    CHROME_PKG="google-chrome-stable"
+else
+    echo "❌ Unsupported distro: need apt or dnf"
+    exit 1
+fi
+
+PYTHON_BIN=${PYTHON_BIN:-python3}
+PIP_BIN=${PIP_BIN:-$PYTHON_BIN -m pip}
 
 echo "🔧 Setting up Cloudflare Auto Signup environment..."
 
 # Update system
-apt update -y
+$PKG_UPDATE
 
 # Install Chrome
 if ! command -v google-chrome-stable &> /dev/null; then
     echo "📦 Installing Google Chrome..."
-    apt install -y wget gnupg
-    wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | apt-key add -
-    echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list
-    apt update -y
-    apt install -y google-chrome-stable
+    if command -v apt &> /dev/null; then
+        $PKG_INSTALL wget gnupg
+        wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | apt-key add -
+        echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list
+        $PKG_UPDATE
+    else
+        $PKG_INSTALL fedora-workstation-repositories
+        dnf config-manager setopt google-chrome.enabled=1
+    fi
+    $PKG_INSTALL "$CHROME_PKG"
 fi
 
 # Install Xvfb (virtual display)
 echo "📦 Installing Xvfb..."
-apt install -y xvfb
+$PKG_INSTALL xvfb
 
 # Install Python dependencies
 echo "📦 Installing Python packages..."
-pip install --upgrade pip
-pip install nodriver opencv-python-headless httpx Pillow
+$PIP_BIN install --upgrade pip
+$PIP_BIN install nodriver opencv-python-headless httpx Pillow
 
 # Install project requirements
 if [ -f requirements.txt ]; then
-    pip install -r requirements.txt
+    $PIP_BIN install -r requirements.txt
 fi
 
 # Install Playwright browser for optional 9Router bulk-add helper

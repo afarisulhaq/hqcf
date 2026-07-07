@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import html
+import quopri
 import re
 import time
 from typing import Any
@@ -48,7 +49,9 @@ def _is_cloudflare_verification(mail: dict[str, Any]) -> bool:
 def extract_verification_link(mail: dict[str, Any]) -> str:
     """Extract the most likely Cloudflare verification link from parsed mail."""
     blob = html.unescape(_mail_blob(mail))
-    blob = blob.replace("\\/", "/")
+    blob = blob.replace("=\r\n", "").replace("=\n", "")
+    blob = quopri.decodestring(blob.encode("utf-8", "ignore")).decode("utf-8", "ignore")
+    blob = html.unescape(blob).replace("\\/", "/")
 
     candidates: list[str] = []
     for pattern in CF_VERIFY_PATTERNS:
@@ -57,7 +60,7 @@ def extract_verification_link(mail: dict[str, Any]) -> str:
     cleaned = []
     for url in candidates:
         url = url.rstrip("').,;]>\"\\")
-        url = unquote(url)
+        url = unquote(url).replace("=3D", "=").replace("=3F", "?").replace("&amp;", "&")
         low = url.lower()
         # Keep likely action links, drop generic marketing/docs links.
         if any(k in low for k in ("verify", "confirm", "activation", "email", "token", "challenge")):
@@ -68,7 +71,7 @@ def extract_verification_link(mail: dict[str, Any]) -> str:
         for url in candidates:
             url = url.rstrip("').,;]>\"\\")
             if "dash.cloudflare.com" in url.lower():
-                cleaned.append(unquote(url))
+                cleaned.append(unquote(url).replace("=3D", "=").replace("=3F", "?"))
 
     return cleaned[0] if cleaned else ""
 

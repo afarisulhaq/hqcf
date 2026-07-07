@@ -70,7 +70,7 @@ async def main_async(args):
                 await page.wait_for_timeout(800)
 
                 # Single tab if present.
-                single = page.locator('button:has-text("Single"), text=Single').first
+                single = page.get_by_text("Single", exact=True).first
                 if await single.count() > 0:
                     try:
                         await single.click(timeout=2000)
